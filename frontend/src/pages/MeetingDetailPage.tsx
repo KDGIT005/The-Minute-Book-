@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { getMeeting, getMeetingStatus } from '../api/meetings';
 import type { MeetingDetail, ActionItem } from '../types/meeting';
 import StatusPill from '../components/StatusPill';
+import IndexBadge from '../components/IndexBadge';
 import LedgerSpine from '../components/LedgerSpine';
 import TranscriptView from '../components/TranscriptView';
 import SummaryView from '../components/SummaryView';
@@ -14,10 +15,12 @@ type Tab = 'transcript' | 'summary' | 'actions';
 
 export default function MeetingDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const [meeting, setMeeting] = useState<MeetingDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>('transcript');
+  const [highlightedSegmentId, setHighlightedSegmentId] = useState<string | null>(null);
   const audioRef = useRef<AudioPlayerRef>(null);
 
   // Fetch full meeting data
@@ -36,6 +39,50 @@ export default function MeetingDetailPage() {
   useEffect(() => {
     fetchMeeting();
   }, [fetchMeeting]);
+
+  // Handle ?t= deep-link to scroll and highlight relevant transcript segment
+  useEffect(() => {
+    const tParam = searchParams.get('t');
+    if (tParam && meeting && meeting.transcriptSegments.length > 0) {
+      setActiveTab('transcript');
+      const targetSec = parseFloat(tParam);
+      if (!isNaN(targetSec)) {
+        // Find matching or closest segment
+        let bestMatch = meeting.transcriptSegments[0];
+        let minDiff = Infinity;
+        for (const seg of meeting.transcriptSegments) {
+          if (targetSec >= seg.startTime && targetSec <= seg.endTime) {
+            bestMatch = seg;
+            break;
+          }
+          const diff = Math.abs(seg.startTime - targetSec);
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestMatch = seg;
+          }
+        }
+
+        setHighlightedSegmentId(bestMatch.id);
+        audioRef.current?.seekTo(targetSec);
+
+        // Scroll smoothly to matching element
+        const scrollTimer = setTimeout(() => {
+          const el = document.getElementById(`segment-${bestMatch.id}`);
+          el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 200);
+
+        // Fade out highlight after 4 seconds
+        const clearTimer = setTimeout(() => {
+          setHighlightedSegmentId(null);
+        }, 4000);
+
+        return () => {
+          clearTimeout(scrollTimer);
+          clearTimeout(clearTimer);
+        };
+      }
+    }
+  }, [meeting, searchParams]);
 
   // Poll status while processing
   useEffect(() => {
@@ -100,7 +147,7 @@ export default function MeetingDetailPage() {
     );
   }
 
-  const isProcessing = meeting.status === 'QUEUED' || meeting.status === 'TRANSCRIBING' || meeting.status === 'SUMMARIZING';
+  const isProcessing = meeting.status === 'QUEUED' || meeting.status === 'TRANSCRIBING' || meeting.status === 'SUMMARIZING' || meeting.status === 'INDEXING';
   const date = new Date(meeting.createdAt);
   const formattedDate = date.toLocaleDateString('en-US', {
     weekday: 'short',
@@ -127,12 +174,12 @@ export default function MeetingDetailPage() {
       </Link>
 
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink tracking-tight mb-1">
+          <h1 className="font-display text-2xl font-bold text-ink tracking-tight mb-2">
             {meeting.title}
           </h1>
-          <div className="flex items-center gap-3 text-sm text-slate font-body">
+          <div className="flex flex-wrap items-center gap-3 text-sm text-slate font-body">
             <span>{formattedDate}</span>
             {meeting.durationSeconds && (
               <>
@@ -143,10 +190,31 @@ export default function MeetingDetailPage() {
               </>
             )}
             <StatusPill status={meeting.status} />
+            <IndexBadge
+              indexStatus={meeting.indexStatus}
+              status={meeting.status}
+              meetingId={meeting.id}
+              onReindexSuccess={fetchMeeting}
+            />
           </div>
         </div>
 
-        <ExportMenu meetingId={meeting.id} disabled={meeting.status !== 'DONE'} />
+        <div className="flex items-center gap-2.5">
+          <Link
+            to={`/app/ask?meetingId=${meeting.id}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-hairline
+                       bg-paper hover:bg-paper-dark/80 text-ink text-sm font-medium
+                       transition-colors duration-150 no-underline shadow-xs"
+            title="Ask questions specifically about this meeting"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ledger-green">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Ask this meeting</span>
+          </Link>
+          <ExportMenu meetingId={meeting.id} disabled={meeting.status !== 'DONE'} />
+        </div>
       </div>
 
       {/* Processing state */}
@@ -161,6 +229,7 @@ export default function MeetingDetailPage() {
               {meeting.status === 'QUEUED' && 'Queued for processing — this usually takes a moment.'}
               {meeting.status === 'TRANSCRIBING' && 'Transcribing audio — converting speech to text with Whisper.'}
               {meeting.status === 'SUMMARIZING' && 'Summarizing transcript — extracting decisions and action items.'}
+              {meeting.status === 'INDEXING' && 'Indexing into vector memory — making meeting searchable across questions.'}
             </p>
           </div>
         </div>
@@ -170,7 +239,7 @@ export default function MeetingDetailPage() {
       {meeting.status === 'FAILED' && (
         <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 animate-fade-rise">
           <p className="font-body text-sm text-red-700">
-            Processing failed. Check your Groq API key in <code className="font-mono text-xs">.env</code> and try uploading again.
+            Processing failed. Check your API keys in <code className="font-mono text-xs">.env</code> and try uploading again.
           </p>
         </div>
       )}
@@ -178,44 +247,42 @@ export default function MeetingDetailPage() {
       {/* Main content area with Ledger Spine */}
       <div className="flex">
         {/* Ledger Spine */}
-        {meeting.status === 'DONE' && (
-          <LedgerSpine
-            decisions={meeting.keyDecisions}
-            actionItems={meeting.actionItems}
-            chapters={meeting.chapters}
-            totalDuration={meeting.durationSeconds || 0}
-            onTimestampClick={handleTimestampClick}
-          />
-        )}
+        <LedgerSpine
+          chapters={meeting.chapters}
+          totalDuration={meeting.durationSeconds || 0}
+          onTimestampClick={handleTimestampClick}
+        />
 
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          {/* Tab bar */}
-          <div className="border-b border-hairline mb-6">
-            <div className="flex gap-0.5">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  id={`tab-${tab.key}`}
-                  className={`relative px-4 py-3 text-sm font-body font-medium transition-colors duration-150
-                             ${activeTab === tab.key
-                               ? 'text-ink'
-                               : 'text-slate hover:text-ink'
-                             }`}
-                >
-                  {tab.label}
-                  {tab.count !== undefined && tab.count > 0 && (
-                    <span className="ml-1.5 text-xs text-slate/60 font-mono">
-                      {tab.count}
-                    </span>
-                  )}
-                  {activeTab === tab.key && (
-                    <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-ink rounded-full" />
-                  )}
-                </button>
-              ))}
-            </div>
+        {/* Tabbed content */}
+        <div className="flex-1 min-w-0 pl-6 border-l border-hairline">
+          {/* Tab buttons */}
+          <div className="flex items-center gap-1 border-b border-hairline mb-6 pb-px">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium
+                           transition-colors duration-150 border-b-2 -mb-px font-body focus:outline-hidden
+                  ${
+                    activeTab === tab.key
+                      ? 'border-ledger-green text-ledger-green font-semibold'
+                      : 'border-transparent text-slate hover:text-ink'
+                  }`}
+              >
+                {tab.label}
+                {tab.count !== undefined && (
+                  <span
+                    className={`text-xs font-mono px-1.5 py-0.5 rounded-full ${
+                      activeTab === tab.key
+                        ? 'bg-ledger-green/10 text-ledger-green'
+                        : 'bg-paper-dark text-slate'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
 
           {/* Tab content */}
@@ -223,6 +290,7 @@ export default function MeetingDetailPage() {
             <TranscriptView
               segments={meeting.transcriptSegments}
               onTimestampClick={handleTimestampClick}
+              highlightedSegmentId={highlightedSegmentId}
             />
           )}
           {activeTab === 'summary' && (

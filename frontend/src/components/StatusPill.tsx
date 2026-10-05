@@ -13,6 +13,10 @@ const statusConfig: Record<MeetingStatus, { label: string; classes: string }> = 
     label: 'Summarizing',
     classes: 'bg-seal-amber/10 text-seal-amber animate-pulse-gentle',
   },
+  INDEXING: {
+    label: 'Indexing…',
+    classes: 'bg-seal-amber/10 text-seal-amber animate-pulse-gentle',
+  },
   DONE: {
     label: 'Complete',
     classes: 'bg-ledger-green/10 text-ledger-green',
@@ -35,7 +39,7 @@ export default function StatusPill({ status }: StatusPillProps) {
       className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
                   font-body tracking-wide ${config.classes}`}
     >
-      {(status === 'TRANSCRIBING' || status === 'SUMMARIZING') && (
+      {(status === 'TRANSCRIBING' || status === 'SUMMARIZING' || status === 'INDEXING') && (
         <span className="w-1.5 h-1.5 rounded-full bg-current mr-1.5" />
       )}
       {config.label}

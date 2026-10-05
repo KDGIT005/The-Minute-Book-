@@ -4,6 +4,7 @@ import LandingPage from './pages/LandingPage';
 import DashboardPage from './pages/DashboardPage';
 import UploadPage from './pages/UploadPage';
 import MeetingDetailPage from './pages/MeetingDetailPage';
+import AskPage from './pages/AskPage';
 
 function App() {
   return (
@@ -17,6 +18,14 @@ function App() {
         element={
           <Layout>
             <DashboardPage />
+          </Layout>
+        }
+      />
+      <Route
+        path="/app/ask"
+        element={
+          <Layout>
+            <AskPage />
           </Layout>
         }
       />
@@ -38,6 +47,7 @@ function App() {
       />
 
       {/* Legacy route redirects for seamless navigation */}
+      <Route path="/ask" element={<Navigate to="/app/ask" replace />} />
       <Route path="/upload" element={<Navigate to="/app/upload" replace />} />
       <Route path="/meetings/:id" element={<Navigate to="/app/meetings/:id" replace />} />
     </Routes>
@@ -45,4 +55,3 @@ function App() {
 }
 
 export default App;
-

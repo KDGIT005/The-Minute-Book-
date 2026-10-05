@@ -91,13 +91,26 @@ export default function DashboardPage() {
             {meetings.length} {meetings.length === 1 ? 'meeting' : 'meetings'} recorded
           </p>
         </div>
-        <Link
-          to="/app/upload"
-          className="px-4 py-2.5 rounded-xl bg-ink text-paper font-body font-semibold text-sm
-                     hover:bg-ink/90 transition-colors duration-150 no-underline"
-        >
-          Upload audio
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            to="/app/ask"
+            className="px-4 py-2.5 rounded-xl border border-hairline bg-paper hover:bg-paper-dark/70
+                       text-ink font-body font-semibold text-sm transition-colors duration-150 no-underline shadow-2xs flex items-center gap-2"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ledger-green">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>Ask meetings</span>
+          </Link>
+          <Link
+            to="/app/upload"
+            className="px-4 py-2.5 rounded-xl bg-ink text-paper font-body font-semibold text-sm
+                       hover:bg-ink/90 transition-colors duration-150 no-underline shadow-xs"
+          >
+            Upload audio
+          </Link>
+        </div>
       </div>
 
       {meetings.length === 0 ? (

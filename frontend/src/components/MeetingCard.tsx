@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { MeetingListItem } from '../types/meeting';
 import StatusPill from './StatusPill';
+import IndexBadge from './IndexBadge';
 
 interface MeetingCardProps {
   meeting: MeetingListItem;
@@ -58,14 +59,21 @@ export default function MeetingCard({ meeting, onDelete }: MeetingCardProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-sm text-slate font-body">
-          <span>{formattedDate}</span>
-          {formattedDuration && (
-            <>
-              <span className="text-hairline">·</span>
-              <span className="font-mono text-xs">{formattedDuration}</span>
-            </>
-          )}
+        <div className="flex items-center justify-between gap-3 text-sm text-slate font-body mt-2 pt-2 border-t border-hairline/60">
+          <div className="flex items-center gap-3">
+            <span>{formattedDate}</span>
+            {formattedDuration && (
+              <>
+                <span className="text-hairline">·</span>
+                <span className="font-mono text-xs">{formattedDuration}</span>
+              </>
+            )}
+          </div>
+          <IndexBadge
+            indexStatus={meeting.indexStatus}
+            status={meeting.status}
+            meetingId={meeting.id}
+          />
         </div>
       </div>
     </Link>

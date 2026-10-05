@@ -1,4 +1,11 @@
-import type { MeetingListItem, MeetingDetail, StatusResponse, ActionItem } from '../types/meeting';
+import type {
+  MeetingListItem,
+  MeetingDetail,
+  StatusResponse,
+  ActionItem,
+  SearchRequest,
+  SearchResponse,
+} from '../types/meeting';
 
 const API_BASE = import.meta.env.VITE_API_URL
   ? import.meta.env.VITE_API_URL.replace(/\/+$/, '')
@@ -76,4 +83,36 @@ export async function deleteMeeting(id: string): Promise<void> {
   if (!response.ok) {
     throw new Error(`Delete failed with status ${response.status}`);
   }
+}
+
+/**
+ * Perform RAG semantic search across meetings with citations.
+ */
+export async function searchMeetings(req: SearchRequest): Promise<SearchResponse> {
+  const response = await fetch(`${BASE_URL}/search`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(req),
+  });
+  return handleResponse<SearchResponse>(response);
+}
+
+/**
+ * Request re-indexing of a single meeting into the vector store.
+ */
+export async function reindexMeeting(id: string): Promise<{ message: string; meetingId?: string }> {
+  const response = await fetch(`${BASE_URL}/${id}/reindex`, {
+    method: 'POST',
+  });
+  return handleResponse<{ message: string; meetingId?: string }>(response);
+}
+
+/**
+ * Backfill / re-index all eligible meetings.
+ */
+export async function reindexAllMeetings(): Promise<{ queued: number; message: string }> {
+  const response = await fetch(`${BASE_URL}/reindex-all`, {
+    method: 'POST',
+  });
+  return handleResponse<{ queued: number; message: string }>(response);
 }

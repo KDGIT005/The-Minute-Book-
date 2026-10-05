@@ -1,9 +1,12 @@
-export type MeetingStatus = 'QUEUED' | 'TRANSCRIBING' | 'SUMMARIZING' | 'DONE' | 'FAILED';
+export type MeetingStatus = 'QUEUED' | 'TRANSCRIBING' | 'SUMMARIZING' | 'INDEXING' | 'DONE' | 'FAILED';
+
+export type IndexStatus = 'NOT_INDEXED' | 'INDEXED' | 'FAILED';
 
 export interface MeetingListItem {
   id: string;
   title: string;
   status: MeetingStatus;
+  indexStatus?: IndexStatus | null;
   durationSeconds: number | null;
   createdAt: string;
 }
@@ -44,6 +47,8 @@ export interface MeetingDetail {
   id: string;
   title: string;
   status: MeetingStatus;
+  indexStatus?: IndexStatus | null;
+  indexedAt?: string | null;
   durationSeconds: number | null;
   summary: string | null;
   createdAt: string;
@@ -56,4 +61,29 @@ export interface MeetingDetail {
 export interface StatusResponse {
   id: string;
   status: MeetingStatus;
+}
+
+export interface SearchCitation {
+  index: number;
+  meetingId: string;
+  meetingTitle: string;
+  meetingDate: string;
+  startSeconds: number;
+  endSeconds: number;
+  snippet: string;
+  similarity: number;
+}
+
+export interface SearchRequest {
+  question: string;
+  meetingIds?: string[] | null;
+  dateFrom?: string | null;
+  dateTo?: string | null;
+  topK?: number;
+}
+
+export interface SearchResponse {
+  found: boolean;
+  answer: string;
+  citations: SearchCitation[];
 }

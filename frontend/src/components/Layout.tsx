@@ -37,6 +37,20 @@ export default function Layout({ children }: LayoutProps) {
               Meetings
             </Link>
             <Link
+              to="/app/ask"
+              className={`text-sm font-medium px-3 py-1.5 rounded-md transition-colors duration-150 no-underline flex items-center gap-1.5
+                ${location.pathname === '/app/ask'
+                  ? 'text-ledger-green bg-ledger-green/10 font-semibold'
+                  : 'text-slate hover:text-ink'
+                }`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <span>Ask</span>
+            </Link>
+            <Link
               to="/app/upload"
               className="text-sm font-medium px-4 py-2 rounded-lg bg-ink text-paper
                          hover:bg-ink/90 transition-colors duration-150 no-underline shadow-xs"
