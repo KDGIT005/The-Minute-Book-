@@ -27,16 +27,16 @@ const STEPS: NarrativeStep[] = [
   {
     id: 'summarize',
     stepNumber: 3,
-    title: 'Summarize',
-    description: "Groq's LLaMA 3.3 model analyzes the transcript in structured stages — pulling out real decisions and action items, not a generic recap.",
-    tag: 'Structured AI distillation',
+    title: 'Synthesize',
+    description: "A 4-stage LLaMA 3.3 chain distills the transcript into structured summaries, actual decisions, prioritized action items, and chapters.",
+    tag: '4-Stage LLaMA 3.3 Chain',
   },
   {
-    id: 'review',
+    id: 'ask',
     stepNumber: 4,
-    title: 'Review',
-    description: 'Read it, check off tasks, export it, or jump straight to any moment in the audio.',
-    tag: 'Interactive Ledger & Export',
+    title: 'Ask across all meetings',
+    description: 'Query your collective meeting ledger in natural language. Every answer is retrieved using vector embeddings with timestamped citations.',
+    tag: 'RAG Semantic Retrieval',
   },
 ];
 

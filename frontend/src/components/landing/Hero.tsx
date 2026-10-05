@@ -24,7 +24,7 @@ export default function Hero() {
               variant="outline"
               className="text-xs uppercase tracking-widest font-mono py-1 px-3.5 border-hairline bg-paper-dark/70 text-slate font-medium"
             >
-              Meeting transcription & summaries
+              Whisper ASR · 4-Stage LLaMA · TiDB Vector · RAG
             </Badge>
           </div>
 
@@ -35,7 +35,7 @@ export default function Hero() {
 
           {/* Subhead */}
           <p className="font-body text-lg sm:text-xl text-slate max-w-2xl leading-relaxed font-normal">
-            Upload the recording. Get a clean transcript, the decisions that were actually made, and the tasks that came out of it — written down the way it should have been all along.
+            Transcribe, summarize, and now ask your entire meeting history anything — every answer comes with timestamped receipts.
           </p>
 
           {/* Action CTAs */}

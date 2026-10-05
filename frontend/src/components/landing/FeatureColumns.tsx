@@ -171,6 +171,53 @@ export default function FeatureColumns() {
 
         </div>
 
+        {/* Additional RAG Feature Deliverables Row */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
+          <Card className="hover:border-hairline/80 hover:shadow-md transition-all duration-200 bg-paper">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-3.5 h-3.5 rounded-full bg-ledger-green" />
+                  <CardTitle className="text-xl text-ink">Ask Your Meetings</CardTitle>
+                </div>
+                <Badge variant="green" className="font-mono text-[10px]">
+                  RAG Retrieval
+                </Badge>
+              </div>
+              <CardDescription>
+                Natural-language Q&A across your entire meeting history with cited receipts.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-1">
+              <p className="font-body text-xs text-slate leading-relaxed">
+                Filter by specific meeting or date range. Every claim comes with deep-linking citation chips <span className="font-mono font-semibold text-ledger-green">[1]</span> that jump straight to that second in the transcript.
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card className="hover:border-hairline/80 hover:shadow-md transition-all duration-200 bg-paper">
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-3.5 h-3.5 rounded-full bg-ink" />
+                  <CardTitle className="text-xl text-ink">Semantic Vector Index</CardTitle>
+                </div>
+                <Badge variant="outline" className="font-mono text-[10px] text-slate">
+                  TiDB Cloud Vector
+                </Badge>
+              </div>
+              <CardDescription>
+                High-dimensional embeddings indexed automatically upon upload.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="pt-1">
+              <p className="font-body text-xs text-slate leading-relaxed">
+                768-dimensional normalized vectors with cosine similarity search. Re-index past meetings with one click or query across months of discussion instantly.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
       </div>
     </section>
   );

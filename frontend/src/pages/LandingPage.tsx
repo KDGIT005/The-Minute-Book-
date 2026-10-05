@@ -1,6 +1,8 @@
 import LandingNav from '@/components/landing/LandingNav';
 import Hero from '@/components/landing/Hero';
 import HowItWorks from '@/components/landing/HowItWorks';
+import AskShowcase from '@/components/landing/AskShowcase';
+import UnderTheHood from '@/components/landing/UnderTheHood';
 import FeatureColumns from '@/components/landing/FeatureColumns';
 import ClosingCta from '@/components/landing/ClosingCta';
 
@@ -11,6 +13,8 @@ export default function LandingPage() {
       <main>
         <Hero />
         <HowItWorks />
+        <AskShowcase />
+        <UnderTheHood />
         <FeatureColumns />
         <ClosingCta />
       </main>
