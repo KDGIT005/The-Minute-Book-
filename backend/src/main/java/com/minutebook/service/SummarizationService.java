@@ -22,13 +22,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implements the 4-stage LLM prompt chain using Google Gemini 2.5 Flash.
+ * Implements the 4-stage LLM prompt chain using Google Gemini 2.5 Flash / Groq LLaMA 3.3.
  *
  * Stage A: Chunk Summarization (map step)
  * Stage B: Decision & Action Item Extraction (structured JSON)
  * Stage C: Final Executive Summary (reduce step)
  * Stage D: Auto-Chapter Titling (stretch)
+ *
+ * @deprecated Superseded by the FastAPI ai-service pipeline (/v1/summarize) when AI_BACKEND=python.
+ * Kept for fallback parity and zero-downtime backwards compatibility.
  */
+@Deprecated
 @Service
 public class SummarizationService {
 

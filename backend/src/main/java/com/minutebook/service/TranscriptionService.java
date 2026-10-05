@@ -23,7 +23,11 @@ import java.util.List;
 /**
  * Calls Groq Whisper API for audio-to-text transcription.
  * Returns segment-level timestamps for the transcript UI.
+ *
+ * @deprecated Superseded by the FastAPI ai-service pipeline (/v1/transcribe) when AI_BACKEND=python.
+ * Kept for fallback parity and zero-downtime backwards compatibility.
  */
+@Deprecated
 @Service
 public class TranscriptionService {
 
