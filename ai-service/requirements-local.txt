@@ -1,0 +1,5 @@
+# Optional local-only dependencies.
+# Install with: pip install -r requirements-local.txt
+# NOT included in the Docker image (too heavy for free Render tier).
+# Only use when EMBEDDING_PROVIDER=fastembed.
+fastembed==0.3.6

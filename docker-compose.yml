@@ -18,6 +18,37 @@ services:
       timeout: 5s
       retries: 5
 
+  ai-service:
+    build: ./ai-service
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: minutebook
+      DB_USER: minutebook
+      DB_PASSWORD: minutebook
+      DB_SSL: "false"
+      VECTOR_BACKEND: mysql_numpy
+      AI_SERVICE_SECRET: ${AI_SERVICE_SECRET:-dev-internal-secret-min-32chars}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-gemini-embedding-001}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-768}
+      RAG_MIN_SIMILARITY: ${RAG_MIN_SIMILARITY:-0.35}
+      RAG_TOP_K: ${RAG_TOP_K:-5}
+      ENABLE_DOCS: "true"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build: ./backend
     ports:
@@ -31,11 +62,16 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_SECRET: ${AI_SERVICE_SECRET:-dev-internal-secret-min-32chars}
+      AI_BACKEND: ${AI_BACKEND:-python}
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/minutebook?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: minutebook
       SPRING_DATASOURCE_PASSWORD: minutebook
     depends_on:
       mysql:
+        condition: service_healthy
+      ai-service:
         condition: service_healthy
     volumes:
       - audio_data:/app/data/audio
