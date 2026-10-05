@@ -21,20 +21,37 @@ from app.core.logging import get_logger
 log = get_logger(__name__)
 
 _GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-_MAX_RETRIES = 3
-_BASE_DELAY = 2.0
+_MAX_RETRIES = 6
+_BASE_DELAY = 3.0
 
 
 def _call_with_retry(url: str, headers: dict, payload: dict) -> dict:
+    import re
     for attempt in range(1, _MAX_RETRIES + 1):
         try:
             with httpx.Client(timeout=90.0) as client:
                 resp = client.post(url, headers=headers, json=payload)
             if resp.status_code == 429 or resp.status_code >= 500:
+                retry_wait = None
+                hdr = resp.headers.get("retry-after")
+                if hdr:
+                    try:
+                        retry_wait = float(hdr)
+                    except ValueError:
+                        pass
+                if retry_wait is None:
+                    try:
+                        err_msg = resp.json().get("error", {}).get("message", "")
+                        m = re.search(r"try again in ([\d\.]+)s", err_msg)
+                        if m:
+                            retry_wait = float(m.group(1)) + 0.5
+                    except Exception:
+                        pass
+
+                delay = retry_wait if retry_wait is not None else (_BASE_DELAY * (1.5 ** (attempt - 1)) + random.uniform(0.5, 1.5))
                 if attempt == _MAX_RETRIES:
-                    raise RuntimeError(f"LLM API returned {resp.status_code} after {_MAX_RETRIES} attempts")
-                delay = _BASE_DELAY * (2 ** (attempt - 1)) + random.uniform(0, 1.0)
-                log.warning("LLM API %s (attempt %d/%d). Retrying in %.1fs", resp.status_code, attempt, _MAX_RETRIES, delay)
+                    raise RuntimeError(f"LLM API returned {resp.status_code} after {_MAX_RETRIES} attempts: {resp.text}")
+                log.warning("LLM API %s rate-limit/server error (attempt %d/%d). Waiting %.1fs...", resp.status_code, attempt, _MAX_RETRIES, delay)
                 time.sleep(delay)
                 continue
             resp.raise_for_status()
