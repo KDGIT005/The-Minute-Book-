@@ -76,45 +76,51 @@ public class MeetingProcessingService {
             Path audioPath = Paths.get(meeting.getAudioPath());
 
             // ── Step 1: Transcription ─────────────────────────────────
-            updateStatus(meetingId, MeetingStatus.TRANSCRIBING);
+            List<TranscriptSegment> savedSegments =
+                    segmentRepository.findByMeetingIdOrderBySequenceAsc(meetingId);
 
-            List<TranscriptSegment> segments;
-            int durationSeconds;
-
-            if (aiServiceConfig.isPythonBackend()) {
-                log.info("Running transcription via Python ai-service (AI_BACKEND=python)");
-                try {
-                    Map<String, Object> resp = aiServiceClient.transcribe(audioPath);
-                    durationSeconds = ((Number) resp.getOrDefault("duration_seconds", 0)).intValue();
-                    @SuppressWarnings("unchecked")
-                    List<Map<String, Object>> rawSegments = (List<Map<String, Object>>) resp.get("segments");
-                    segments = mapPythonSegments(meeting, rawSegments);
-                } catch (Exception e) {
-                    log.warn("Python transcription failed, falling back to Java pipeline: {}", e.getMessage());
-                    TranscriptionService.TranscriptionResult fallback =
-                            transcriptionService.transcribe(audioPath, meeting.getTitle());
-                    segments = fallback.segments();
-                    durationSeconds = fallback.durationSeconds();
-                }
+            if (savedSegments != null && !savedSegments.isEmpty()) {
+                log.info("Meeting {} already has {} saved transcript segments; skipping audio transcription",
+                        meetingId, savedSegments.size());
             } else {
-                log.info("Running transcription via Java pipeline (AI_BACKEND=java)");
-                TranscriptionService.TranscriptionResult transcription =
-                        transcriptionService.transcribe(audioPath, meeting.getTitle());
-                segments = transcription.segments();
-                durationSeconds = transcription.durationSeconds();
+                updateStatus(meetingId, MeetingStatus.TRANSCRIBING);
+
+                List<TranscriptSegment> segments;
+                int durationSeconds;
+
+                if (aiServiceConfig.isPythonBackend()) {
+                    log.info("Running transcription via Python ai-service (AI_BACKEND=python)");
+                    try {
+                        Map<String, Object> resp = aiServiceClient.transcribe(audioPath);
+                        durationSeconds = ((Number) resp.getOrDefault("duration_seconds", 0)).intValue();
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> rawSegments = (List<Map<String, Object>>) resp.get("segments");
+                        segments = mapPythonSegments(meeting, rawSegments);
+                    } catch (Exception e) {
+                        log.warn("Python transcription failed, falling back to Java pipeline: {}", e.getMessage());
+                        TranscriptionService.TranscriptionResult fallback =
+                                transcriptionService.transcribe(audioPath, meeting.getTitle());
+                        segments = fallback.segments();
+                        durationSeconds = fallback.durationSeconds();
+                    }
+                } else {
+                    log.info("Running transcription via Java pipeline (AI_BACKEND=java)");
+                    TranscriptionService.TranscriptionResult transcription =
+                            transcriptionService.transcribe(audioPath, meeting.getTitle());
+                    segments = transcription.segments();
+                    durationSeconds = transcription.durationSeconds();
+                }
+
+                persistTranscriptSegments(meeting, segments);
+                meeting.setDurationSeconds(durationSeconds);
+                meetingRepository.save(meeting);
+
+                log.info("Transcription saved: {} segments for meeting {}", segments.size(), meetingId);
+                savedSegments = segmentRepository.findByMeetingIdOrderBySequenceAsc(meetingId);
             }
-
-            persistTranscriptSegments(meeting, segments);
-            meeting.setDurationSeconds(durationSeconds);
-            meetingRepository.save(meeting);
-
-            log.info("Transcription saved: {} segments for meeting {}", segments.size(), meetingId);
 
             // ── Step 2: Summarization ─────────────────────────────────
             updateStatus(meetingId, MeetingStatus.SUMMARIZING);
-
-            List<TranscriptSegment> savedSegments =
-                    segmentRepository.findByMeetingIdOrderBySequenceAsc(meetingId);
 
             if (aiServiceConfig.isPythonBackend()) {
                 log.info("Running summarization via Python ai-service (AI_BACKEND=python)");

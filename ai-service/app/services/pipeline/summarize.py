@@ -82,22 +82,36 @@ def _extract_first_timestamp(chunk_text: str) -> str:
 # ── Stage A: Chunk Summarization ─────────────────────────────────────────────
 
 def _stage_a(transcript: str) -> list[str]:
+    from concurrent.futures import ThreadPoolExecutor
+
     chunks = _split_into_chunks(transcript)
-    summaries = []
-    for i, chunk in enumerate(chunks):
-        system = (
-            "You are an expert analyst and senior meeting scribe. You will be given one segment\n"
-            "of a meeting or audio recording transcript, with speaker labels and timestamps.\n"
-            "Produce a detailed, high-fidelity synthesis of this segment:\n"
-            "- Comprehensive coverage of main topics, narratives, arguments, and themes\n"
-            "- Specific details, names, quotes, figures, context, and key insights\n"
-            "- Any consensus, decisions, debates, or differing viewpoints\n"
-            "- Any tasks, commitments, assignments, or next steps mentioned\n"
-            "Be thorough, structured, and informative. Avoid vague summaries or cutting out important context."
-        )
+    if not chunks:
+        return []
+
+    system = (
+        "You are an expert analyst and senior meeting scribe. You will be given one segment\n"
+        "of a meeting or audio recording transcript, with speaker labels and timestamps.\n"
+        "Produce a detailed, high-fidelity synthesis of this segment:\n"
+        "- Comprehensive coverage of main topics, narratives, arguments, and themes\n"
+        "- Specific details, names, quotes, figures, context, and key insights\n"
+        "- Any consensus, decisions, debates, or differing viewpoints\n"
+        "- Any tasks, commitments, assignments, or next steps mentioned\n"
+        "Be thorough, structured, and informative. Avoid vague summaries or cutting out important context."
+    )
+
+    def _summarize_chunk(item: tuple[int, str]) -> tuple[int, str]:
+        i, chunk = item
         user = f"Transcript segment (chunk {i+1} of {len(chunks)}):\n\n{chunk}"
-        summaries.append(llm_service.chat_text(system, user))
-    log.info("Stage A: %d chunk summaries produced", len(summaries))
+        return i, llm_service.chat_text(system, user)
+
+    # Parallelize chunk summaries across up to 4 concurrent worker threads
+    max_workers = min(len(chunks), 4)
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        results = list(executor.map(_summarize_chunk, enumerate(chunks)))
+
+    results.sort(key=lambda x: x[0])
+    summaries = [r[1] for r in results]
+    log.info("Stage A: %d chunk summaries produced (parallel)", len(summaries))
     return summaries
 
 
