@@ -53,8 +53,9 @@ def init_db():
 
 
 def get_session() -> Generator[Session, None, None]:
+    global _SessionLocal
     if _SessionLocal is None:
-        raise RuntimeError("Database not initialised. Call init_db() first.")
+        init_db()
     db = _SessionLocal()
     try:
         yield db
@@ -63,6 +64,7 @@ def get_session() -> Generator[Session, None, None]:
 
 
 def get_raw_engine():
+    global _engine
     if _engine is None:
-        raise RuntimeError("Database not initialised. Call init_db() first.")
+        init_db()
     return _engine

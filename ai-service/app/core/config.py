@@ -45,7 +45,7 @@ class Settings(BaseSettings):
     enable_vector_index: bool = False    # HNSW index (TiDB only, default off)
 
     # ── RAG generation ───────────────────────────────────────────────────────
-    llm_model: str = "llama-3.3-70b-versatile"
+    llm_model: str = "qwen/qwen3.8-27b"
     rag_top_k: int = 5
     rag_min_similarity: float = 0.35
 
@@ -62,7 +62,6 @@ class Settings(BaseSettings):
         )
 
 
-@lru_cache
 def get_settings() -> Settings:
-    """Return a cached Settings instance (singleton for the process lifetime)."""
+    """Return Settings instance populated from environment/.env."""
     return Settings()
