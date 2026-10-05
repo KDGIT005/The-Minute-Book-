@@ -8,6 +8,7 @@ import com.minutebook.dto.SearchResponseDto;
 import com.minutebook.exception.AiServiceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -32,6 +33,7 @@ public class AiServiceClient {
     private final RestClient restClient;
     private final AiServiceConfig config;
 
+    @Autowired
     public AiServiceClient(AiServiceConfig config, RestClient.Builder restClientBuilder) {
         this(config, restClientBuilder, true);
     }
