@@ -10,6 +10,7 @@ public class MeetingListDto {
     private String id;
     private String title;
     private MeetingStatus status;
+    private String indexStatus;
     private Integer durationSeconds;
     private LocalDateTime createdAt;
 
@@ -20,6 +21,7 @@ public class MeetingListDto {
         dto.setId(meeting.getId());
         dto.setTitle(meeting.getTitle());
         dto.setStatus(meeting.getStatus());
+        dto.setIndexStatus(meeting.getIndexStatus());
         dto.setDurationSeconds(meeting.getDurationSeconds());
         dto.setCreatedAt(meeting.getCreatedAt());
         return dto;
@@ -34,6 +36,9 @@ public class MeetingListDto {
 
     public MeetingStatus getStatus() { return status; }
     public void setStatus(MeetingStatus status) { this.status = status; }
+
+    public String getIndexStatus() { return indexStatus; }
+    public void setIndexStatus(String indexStatus) { this.indexStatus = indexStatus; }
 
     public Integer getDurationSeconds() { return durationSeconds; }
     public void setDurationSeconds(Integer durationSeconds) { this.durationSeconds = durationSeconds; }

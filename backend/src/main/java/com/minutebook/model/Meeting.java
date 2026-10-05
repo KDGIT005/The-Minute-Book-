@@ -34,6 +34,12 @@ public class Meeting {
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
+    @Column(name = "index_status", length = 16)
+    private String indexStatus = "NOT_INDEXED";
+
+    @Column(name = "indexed_at")
+    private LocalDateTime indexedAt;
+
     @OneToMany(mappedBy = "meeting", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("sequence ASC")
     private List<TranscriptSegment> transcriptSegments = new ArrayList<>();
@@ -88,6 +94,12 @@ public class Meeting {
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+    public String getIndexStatus() { return indexStatus; }
+    public void setIndexStatus(String indexStatus) { this.indexStatus = indexStatus; }
+
+    public LocalDateTime getIndexedAt() { return indexedAt; }
+    public void setIndexedAt(LocalDateTime indexedAt) { this.indexedAt = indexedAt; }
 
     public List<TranscriptSegment> getTranscriptSegments() { return transcriptSegments; }
     public void setTranscriptSegments(List<TranscriptSegment> segments) { this.transcriptSegments = segments; }

@@ -15,6 +15,8 @@ public class MeetingDetailDto {
     private MeetingStatus status;
     private Integer durationSeconds;
     private String summary;
+    private String indexStatus;
+    private LocalDateTime indexedAt;
     private LocalDateTime createdAt;
     private List<SegmentDto> transcriptSegments;
     private List<DecisionDto> keyDecisions;
@@ -26,6 +28,8 @@ public class MeetingDetailDto {
         dto.setId(meeting.getId());
         dto.setTitle(meeting.getTitle());
         dto.setStatus(meeting.getStatus());
+        dto.setIndexStatus(meeting.getIndexStatus());
+        dto.setIndexedAt(meeting.getIndexedAt());
         dto.setDurationSeconds(meeting.getDurationSeconds());
         dto.setSummary(meeting.getSummary());
         dto.setCreatedAt(meeting.getCreatedAt());
@@ -182,6 +186,13 @@ public class MeetingDetailDto {
     public void setDurationSeconds(Integer durationSeconds) { this.durationSeconds = durationSeconds; }
     public String getSummary() { return summary; }
     public void setSummary(String summary) { this.summary = summary; }
+
+    public String getIndexStatus() { return indexStatus; }
+    public void setIndexStatus(String indexStatus) { this.indexStatus = indexStatus; }
+
+    public LocalDateTime getIndexedAt() { return indexedAt; }
+    public void setIndexedAt(LocalDateTime indexedAt) { this.indexedAt = indexedAt; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public List<SegmentDto> getTranscriptSegments() { return transcriptSegments; }

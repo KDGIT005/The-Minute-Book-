@@ -7,9 +7,12 @@ import com.minutebook.model.enums.MeetingStatus;
 import com.minutebook.model.enums.Priority;
 import com.minutebook.repository.ActionItemRepository;
 import com.minutebook.repository.MeetingRepository;
+import com.minutebook.exception.AiServiceException;
+import com.minutebook.service.AiServiceClient;
 import com.minutebook.service.AudioStorageService;
 import com.minutebook.service.ExportService;
 import com.minutebook.service.MeetingProcessingService;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -40,18 +43,21 @@ public class MeetingController {
     private final AudioStorageService audioStorageService;
     private final MeetingProcessingService processingService;
     private final ExportService exportService;
+    private final AiServiceClient aiServiceClient;
 
     public MeetingController(
             MeetingRepository meetingRepository,
             ActionItemRepository actionItemRepository,
             AudioStorageService audioStorageService,
             MeetingProcessingService processingService,
-            ExportService exportService) {
+            ExportService exportService,
+            AiServiceClient aiServiceClient) {
         this.meetingRepository = meetingRepository;
         this.actionItemRepository = actionItemRepository;
         this.audioStorageService = audioStorageService;
         this.processingService = processingService;
         this.exportService = exportService;
+        this.aiServiceClient = aiServiceClient;
     }
 
     /**
@@ -190,6 +196,9 @@ public class MeetingController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Meeting not found: " + id));
 
+        // Delete chunks from vector store in AI service (best-effort)
+        aiServiceClient.deleteMeetingIndex(id);
+
         // Delete audio files
         audioStorageService.delete(meeting.getId());
 
@@ -197,6 +206,54 @@ public class MeetingController {
         meetingRepository.delete(meeting);
 
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * "Ask Your Meetings" semantic search across all or scoped meetings.
+     * Returns 200 with found=false if no relevant content found.
+     * Maps AI service downtime/timeout to 503 Service Unavailable.
+     */
+    @PostMapping("/search")
+    public ResponseEntity<SearchResponseDto> searchMeetings(@Valid @RequestBody SearchRequestDto request) {
+        try {
+            SearchResponseDto response = aiServiceClient.search(request);
+            return ResponseEntity.ok(response);
+        } catch (AiServiceException e) {
+            log.error("AI service error during search: {}", e.getMessage());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "The AI search service is currently unavailable or waking up. Please try again in a few seconds.");
+        }
+    }
+
+    /**
+     * Re-index a single meeting into the vector store.
+     */
+    @PostMapping("/{id}/reindex")
+    public ResponseEntity<Map<String, String>> reindexMeeting(@PathVariable String id) {
+        Meeting meeting = meetingRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Meeting not found: " + id));
+
+        if (meeting.getStatus() != MeetingStatus.DONE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Meeting must be in DONE status before reindexing. Current status: " + meeting.getStatus());
+        }
+
+        processingService.reindexMeetingAsync(id);
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of("message", "Reindexing queued", "meetingId", id));
+    }
+
+    /**
+     * Backfill / re-index all processed meetings that have not been indexed yet.
+     */
+    @PostMapping("/reindex-all")
+    public ResponseEntity<Map<String, Object>> reindexAll() {
+        int queued = processingService.reindexAllMeetings();
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of(
+                        "queued", queued,
+                        "message", "Queued " + queued + " meetings for indexing"
+                ));
     }
 
     /**

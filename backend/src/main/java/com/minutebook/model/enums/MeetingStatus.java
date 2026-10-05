@@ -4,6 +4,7 @@ public enum MeetingStatus {
     QUEUED,
     TRANSCRIBING,
     SUMMARIZING,
+    INDEXING,
     DONE,
     FAILED
 }
