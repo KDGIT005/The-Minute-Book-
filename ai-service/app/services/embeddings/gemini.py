@@ -63,6 +63,12 @@ class GeminiEmbeddingProvider:
                     log.warning("Gemini API %s (attempt %d/%d). Retrying in %.1fs", resp.status_code, attempt, _MAX_RETRIES, delay)
                     time.sleep(delay)
                     continue
+                if resp.status_code == 400 or resp.status_code == 403:
+                    log.error("Gemini API authentication/request error: %s", resp.text)
+                    raise RuntimeError(
+                        "Invalid or missing GEMINI_API_KEY. Please obtain a free Gemini API key from "
+                        "https://aistudio.google.com/ and set it in your .env file."
+                    )
                 resp.raise_for_status()
                 return resp.json()
             except httpx.TimeoutException as e:

@@ -28,11 +28,11 @@ def ask_question(req: AskRequest) -> AskResponse:
 
     try:
         result = run_rag(req)
-    except RuntimeError as e:
+    except Exception as e:
         log.error("RAG pipeline failed: %s", e)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The AI pipeline encountered an error. Please try again.",
+            detail=f"The AI pipeline encountered an error: {e}",
         )
 
     elapsed = time.monotonic() - t0
