@@ -1,0 +1,23 @@
+[
+  {
+    "question": "What database was chosen for our time-series metric storage?",
+    "expected_meeting_id": "00000000-0000-0000-0000-000000000001",
+    "expected_start_seconds": 120.0,
+    "expected_end_seconds": 180.0,
+    "answerable": true
+  },
+  {
+    "question": "Who is responsible for setting up the staging Redis cluster and when is it due?",
+    "expected_meeting_id": "00000000-0000-0000-0000-000000000002",
+    "expected_start_seconds": 450.0,
+    "expected_end_seconds": 510.0,
+    "answerable": true
+  },
+  {
+    "question": "What was the budget allocated for the trip to Mars in 2035?",
+    "expected_meeting_id": null,
+    "expected_start_seconds": null,
+    "expected_end_seconds": null,
+    "answerable": false
+  }
+]
