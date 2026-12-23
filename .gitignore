@@ -59,3 +59,7 @@ venv/
 htmlcov/
 ai-service/eval/golden_set.json
 eval/golden_set.json
+
+# Local archives & exported session transcripts
+*.zip
+docs/antigravity-session-*.md
